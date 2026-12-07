@@ -9,6 +9,7 @@ export interface RouteManifestEntry {
 
 export const routeManifest: RouteManifestEntry[] = [
   { route: "/echo", load: () => import('./routes/echo').then(m => m.default) },
+  { route: "/mcp/tools", load: () => import('./routes/mcp/tools').then(m => m.default) },
   { route: "/status", load: () => import('./routes/status').then(m => m.default) },
   { route: "/test/page", load: () => import('./routes/test/page').then(m => m.default) },
   { route: "/test/slow", load: () => import('./routes/test/slow').then(m => m.default) },
