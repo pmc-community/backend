@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Literal, TypedDict
+from typing import Any, Literal, TypedDict, NotRequired
 
 # ----------------------------------------------------------------------
 # Variables stored on the request context (c.get / c.set)
@@ -59,13 +59,13 @@ class HeaderAnomalyOptions:
     max_total_header_bytes: int
 
 
-class HeaderAnomaly(TypedDict, total=False):
+class HeaderAnomaly(TypedDict):
     type: HeaderAnomalyType
-    header: str
-    relatedHeaders: list[str]
     message: str
-    valueLength: int
-    severity: Literal["low", "medium", "high"]
+    header: NotRequired[str]
+    relatedHeaders: NotRequired[list[str]]
+    valueLength: NotRequired[int]
+    severity: NotRequired[Literal["low", "medium", "high"]]
 
 
 # ----------------------------------------------------------------------

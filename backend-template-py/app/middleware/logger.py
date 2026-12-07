@@ -1,5 +1,3 @@
-"""Console request logger (hono/logger)."""
-
 from __future__ import annotations
 
 import os

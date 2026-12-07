@@ -13,6 +13,8 @@ from app.core.context import Context
 from app.helpers.utilities import get_client_ip
 from app.route_types import RouteDefinition
 
+import os
+
 # ------ MIDDLEWARES --------
 from app.middleware.no_body_limiter import no_body_limiter
 from app.middleware.query_parameter_limiter import query_parameter_limiter
@@ -93,7 +95,7 @@ async def processor(route, c):
     client = c.get("client")
     info = await get_client_info(c)
 
-    return c.json({"clientId": client["id"], "scopes": client["scopes"], **info})
+    return c.json({"server":os.environ.get("SERVER_NAME"),"clientId": client["id"], "scopes": client["scopes"], **info})
 
 
 route = RouteDefinition(

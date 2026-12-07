@@ -398,7 +398,7 @@ def _non_internal_addresses() -> list[str]:
 
     # stdlib fallback (less complete than psutil)
     for info in socket.getaddrinfo(socket.gethostname(), None):
-        add(info[4][0])
+        add(str(info[4][0]))
 
     return addresses
 

@@ -1,9 +1,3 @@
-"""
-------------------------------------------------------------
-CORS (hono/cors configured as in the original cors.ts)
-------------------------------------------------------------
-"""
-
 from __future__ import annotations
 
 from typing import Callable, Optional, Sequence

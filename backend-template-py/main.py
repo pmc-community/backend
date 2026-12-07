@@ -145,12 +145,12 @@ def create_app() -> FastAPI:
         host_validation(),
         content_type_limiter(),
         concurrency_limiter(
-            max_concurrent=env_int("CO_MAX_ALLOWED", "10"),
+            max_concurrent=int(env_int("CO_MAX_ALLOWED", "10")),
             key=_concurrency_key,
             on_reject=log_concurrent_requests,
         ),
         suspicious_request_detector(
-            threshold=env_int("SRD_THRESHOLD", "5"),
+            threshold=int(env_int("SRD_THRESHOLD", "5")),
             block=os.environ.get("SRD_BLOCK_SUSPICIOUS_REQUESTS") == "true",
             on_detect=lambda event, c: log_suspicious_request(event),
         ),
@@ -162,9 +162,9 @@ def create_app() -> FastAPI:
         # csrf(),  # --> to be applied only for routes that serve browser/cookie-authenticated clients
         pagination_limiter(),
         query_parameter_limiter(),
-        rate_limiter(env_int("maxRqPerMin", "100")),
+        rate_limiter(int(env_int("maxRqPerMin", "100"))),
         timeout_limiter(env_int("defaultTimeout", "30")),
-        response_size_limiter(10 * env_int("maxResponseBytesBase", "1024") ** 2),
+        response_size_limiter(10 * int(env_int("maxResponseBytesBase", "1024") ** 2)),
     ]
 
     fastapi_app.add_middleware(

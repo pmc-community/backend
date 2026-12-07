@@ -51,7 +51,7 @@ route = RouteDefinition(
         signed_request_protection(get_signing_secret=get_signing_secret),
         per_key_rate_limiter(10),
         require_scope("write:users"),
-        size_limiter(env_int("maxBytesBase", "1024") ** 2),
+        size_limiter(int(env_int("maxBytesBase", "1024") ** 2)),
         json_only_limiter,
         z_validator("json", user_schema, lambda result, c: z_validator_error(result, c)),
         timeout_limiter(1),

@@ -1,0 +1,139 @@
+{
+  "tools": [
+    {
+      "name": "echo",
+      "description": "Just tells if backend-template API server is alive or not. Should return status:ok and the clientId",
+      "endpoint": {
+        "method": "GET",
+        "path": "/echo"
+      }
+    },
+    {
+      "name": "status",
+      "description": "Returns the status of the backend-template API server. Should return test_status:ok",
+      "endpoint": {
+        "method": "GET",
+        "path": "/status"
+      }
+    },
+    {
+      "name": "whoami",
+      "description": "Returns the client information. Should return at least the API server name, the clientId, the scopes of the client, the IP of the client, the user agent, geolocation information",
+      "endpoint": {
+        "method": "GET",
+        "path": "/whoami"
+      }
+    },
+    {
+      "name": "test_route_1_param",
+      "description": "Testing a route with one parameter passed in url",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "param1": {
+            "type": "string",
+            "description": "URL path parameter"
+          }
+        },
+        "required": ["param1"]
+      },
+      "endpoint": {
+        "method": "POST",
+        "path": "/test/proute/{param1}",
+        "request": {
+          "pathParameters": {
+            "param1": "param1"
+          }
+        }
+      }
+    },
+    {
+      "name": "test_route_2_param",
+      "description": "Testing a route with two parameters passed in url",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "param_a": {
+            "type": "string",
+            "description": "First URL path parameter"
+          },
+          "param_b": {
+            "type": "string",
+            "description": "Second URL path parameter"
+          }
+        },
+        "required": ["param_a", "param_b"]
+      },
+      "endpoint": {
+        "method": "POST",
+        "path": "/test/proute/{param_a}/{param_b}",
+        "request": {
+          "pathParameters": {
+            "param_a": "param_a",
+            "param_b": "param_b"
+          }
+        }
+      }
+    },
+    {
+      "name": "create_user",
+      "description": "Create a new user. Requires API key and request signature authentication.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "api_key": {
+            "type": "string",
+            "description": "API authentication key"
+          },
+          "signature": {
+            "type": "string",
+            "description": "Request HMAC signature"
+          },
+          "signature_nonce": {
+            "type": "string",
+            "description": "Unique request nonce"
+          },
+          "signature_timestamp": {
+            "type": "string",
+            "description": "Request signature timestamp"
+          },
+          "name": {
+            "type": "string",
+            "description": "New user's name"
+          },
+          "email": {
+            "type": "string",
+            "description": "New user's email address"
+          }
+        },
+        "required": [
+          "api_key",
+          "signature",
+          "signature_nonce",
+          "signature_timestamp",
+          "name",
+          "email"
+        ]
+      },
+      "endpoint": {
+        "method": "POST",
+        "path": "/users",
+        "request": {
+          "headers": {
+            "X-API-Key": "api_key",
+            "x-signature": "signature",
+            "x-signature-nonce": "signature_nonce",
+            "x-signature-timestamp": "signature_timestamp"
+          },
+          "body": {
+            "contentType": "application/json",
+            "mapping": {
+              "name": "name",
+              "email": "email"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

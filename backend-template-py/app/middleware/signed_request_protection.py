@@ -51,7 +51,7 @@ import inspect
 import os
 import re
 from dataclasses import dataclass
-from typing import Any, Awaitable, Callable, Optional, Union
+from typing import Any, Awaitable, Callable, Optional, Union, cast
 
 from app.core.compose import Middleware
 from app.core.context import Context
@@ -233,7 +233,10 @@ def signed_request_protection(
         raise ValueError("replayProtection: getSigningSecret is required")
 
     # Create ONE store for this middleware instance (not inside the handler).
-    store = MemoryReplayStore(cleanup_interval_ms=cleanup_ms, max_entries=max_ent)
+    store = MemoryReplayStore(
+        cleanup_interval_ms=cast(int, cleanup_ms),
+        max_entries=cast(int, max_ent),
+    )
 
     def unauthorized(c: Context, message: str, status: int = 401, response_status: int = 401):
         set_audit_error(

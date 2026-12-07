@@ -1,5 +1,3 @@
-"""IP allow / deny middleware (hono/ip-restriction)."""
-
 from __future__ import annotations
 
 import ipaddress

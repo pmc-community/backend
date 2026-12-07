@@ -37,7 +37,9 @@ def _execute_callbacks(key: str, resolved_result: Any, args: tuple) -> Any:
                     asyncio.get_running_loop().create_task(_guard())
                 except RuntimeError:
                     # no running loop - cannot schedule the async callback
-                    callback_result.close()
+                    # callback_result.close()
+                    if inspect.iscoroutine(callback_result):
+                        callback_result.close()
 
         except Exception as error:  # noqa: BLE001
             print(f"[HOOK] Callback failed for '{key}':", error)
@@ -67,13 +69,16 @@ class ProxiedGlobals:
 
         if inspect.iscoroutinefunction(original):
 
-            async def wrapped(*args: Any, **kwargs: Any) -> Any:
+            async def wrapped_async(*args: Any, **kwargs: Any) -> Any:
                 result = await original(*args, **kwargs)
                 return _execute_callbacks(key, result, args)
 
+            wrapped_async.__wrapped_hook__ = True  # type: ignore[attr-defined]
+            store[key] = wrapped_async
+
         else:
 
-            def wrapped(*args: Any, **kwargs: Any) -> Any:
+            def wrapped_sync(*args: Any, **kwargs: Any) -> Any:
                 result = original(*args, **kwargs)
 
                 if inspect.isawaitable(result):
@@ -84,9 +89,12 @@ class ProxiedGlobals:
                     return _after()
 
                 return _execute_callbacks(key, result, args)
-
-        wrapped.__wrapped_hook__ = True  # type: ignore[attr-defined]
-        store[key] = wrapped
+            
+            wrapped_sync.__wrapped_hook__ = True  # type: ignore[attr-defined]
+            store[key] = wrapped_sync
+        
+        # wrapped.__wrapped_hook__ = True  # type: ignore[attr-defined]
+        # store[key] = wrapped
 
     def __getattr__(self, key: str) -> Any:
         store: dict[str, Any] = object.__getattribute__(self, "_store")

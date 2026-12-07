@@ -1,4 +1,3 @@
-"""Request ID middleware (hono/request-id)."""
 
 from __future__ import annotations
 

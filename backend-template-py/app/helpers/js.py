@@ -1,6 +1,7 @@
 """Small helpers reproducing JavaScript number/env semantics used by the original code."""
 
 from __future__ import annotations
+from typing import TypeGuard
 
 import os
 import re
@@ -9,7 +10,6 @@ import time
 MAX_SAFE_INTEGER = 2**53 - 1
 
 _INT_PREFIX = re.compile(r"^\s*[+-]?\d+", re.ASCII)
-
 
 def now_ms() -> float:
     """Date.now()"""
@@ -33,5 +33,9 @@ def is_integer(value: object) -> bool:
     return isinstance(value, int) and not isinstance(value, bool)
 
 
-def is_safe_integer(value: object) -> bool:
-    return is_integer(value) and abs(value) <= MAX_SAFE_INTEGER  # type: ignore[operator]
+def is_safe_integer(value: object) -> TypeGuard[int]:
+    return (
+        isinstance(value, int)
+        and not isinstance(value, bool)
+        and abs(value) <= MAX_SAFE_INTEGER
+    )

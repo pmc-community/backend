@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 from typing import Any, Type
+from collections.abc import Mapping
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
@@ -53,7 +54,7 @@ _ZOD_CODES = {
 }
 
 
-def _issue_message(error: dict) -> str:
+def _issue_message(error: Mapping[str, Any]) -> str:
     kind = error["type"]
     loc = error.get("loc", ())
 
