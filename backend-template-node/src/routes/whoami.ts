@@ -102,6 +102,7 @@ const route: RouteDefinition = {
         const info = await getClientInfo(c);
 
         return c.json({
+            server: process.env.SERVER_NAME,
             clientId: client.id,
             scopes: client.scopes,
             ...info,
