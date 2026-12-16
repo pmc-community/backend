@@ -75,6 +75,9 @@ web_modules/
 .env
 .env.*
 !.env.example
+!.env.test.mock.example
+!.env.test.local.api.example
+!.env.llm.api.example
 
 
 # parcel-bundler cache (https://parceljs.org/)
