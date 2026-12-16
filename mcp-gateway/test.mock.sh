@@ -3,13 +3,13 @@
 # macOS MCP Gateway development launcher
 #
 # Opens 3 Terminal windows:
-#   1. CRM mock API
-#   2. Billing mock API
+#   1. mock API 1
+#   2. mock API 2
 #   3. MCP gateway
 #
 # Terminal menu (every request sends "Authorization: Bearer ${MCP_API_KEY}"):
 #   1. List tools
-#   2. Billing Tool
+#   2. Echo Tool
 #   3. Close all       - stops the servers, then closes the 3 Terminal windows
 #   4. Force kill all  - SIGKILLs servers + anything left on their ports/TTYs,
 #                        then force-closes the 3 Terminal windows
@@ -30,7 +30,7 @@ PID_DIR="$TMP_DIR/pids"
 LAUNCH_DIR="$TMP_DIR/launchers"
 WINDOW_TAG="MCPDEV_${$}"
 
-SERVICES=(crm billing gateway)
+SERVICES=(crm api gateway)
 SERVER_PORTS=(4000 4001 4002)
 
 MCP_URL="http://localhost:4000/mcp"
@@ -346,22 +346,22 @@ EOF
 }
 
 # --------------------------------------------------
-# 1. CRM mock API
+# 1. mock API 1
 # --------------------------------------------------
 
-open_terminal crm "
+open_terminal api1 "
 node test-mock-api/mock-api.mjs crm 4001 &
 echo \$! > '$PID_DIR/crm.pid'
 wait \$!
 "
 
 # --------------------------------------------------
-# 2. Billing mock API
+# 2.mock API 2
 # --------------------------------------------------
 
-open_terminal billing "
-node test-mock-api/mock-api.mjs billing 4002 &
-echo \$! > '$PID_DIR/billing.pid'
+open_terminal api2 "
+node test-mock-api/mock-api.mjs echo 4002 &
+echo \$! > '$PID_DIR/echo.pid'
 wait \$!
 "
 
@@ -441,7 +441,7 @@ while true; do
     echo "======================================"
     echo
     echo "  1. List tools"
-    echo "  2. Billing Tool"
+    echo "  2. Echo Tool"
     echo "  3. Close all"
     echo "  4. Force kill all"
     echo
@@ -470,25 +470,25 @@ while true; do
                 || echo "ERROR: List tools request failed."
 
             echo
-            echo "(HTTP 401/403 above: MCP_API_KEY does not match the gateway's stored SHA-256.)"
-            echo
+            # echo "(HTTP 401/403 above: MCP_API_KEY does not match the gateway's stored SHA-256.)"
+            # echo
             ;;
 
         # ------------------------------------------
-        # Billing tool
+        # Search tool
         # ------------------------------------------
 
         2)
-            echo "========== BILLING TOOL ============="
+            echo "========== Search TOOL ============="
             echo
 
             curl -s "$MCP_URL" \
                 -H "$AUTH_HEADER" \
                 -H 'content-type: application/json' \
                 -H 'accept: application/json, text/event-stream' \
-                -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"billing__get_customer","arguments":{"id":"42"}}}' \
+                -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"search","arguments":{"query":"echo"}}}' \
                 | pretty_json \
-                || echo "ERROR: Billing tool request failed."
+                || echo "ERROR: Search tool request failed."
 
             echo
             ;;

@@ -13,11 +13,6 @@
       "issuer": "${KEYCLOAK_ISSUER}",
       "jwksUri": "${KEYCLOAK_JWKS_URI}",
       "audience": "${MCP_URL}"
-    },
-    "apikey": {
-      "keys": [
-        { "id": "ci-bot", "name": "CI bot", "sha256": "${MCP_APIKEY_CIBOT_SHA256}" }
-      ]
     }
   },
   "servers": [

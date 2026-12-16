@@ -1,7 +1,8 @@
-import { createHash, timingSafeEqual } from 'node:crypto'
+import { createHash } from 'node:crypto'
 import type { MiddlewareHandler } from 'hono'
 import { createMiddleware } from 'hono/factory'
 import { createRemoteJWKSet, jwtVerify, type JWTPayload } from 'jose'
+import { createApiKeyProvider, type ApiKeyProvider, type ApiKeyRecord } from './apiKeys/index'
 
 export type AuthMethod = 'apikey' | 'auth0' | 'keycloak'
 
@@ -18,8 +19,6 @@ declare module 'hono' {
   }
 }
 
-interface ApiKeyEntry { id: string; hash: Buffer }
-
 type JwtConfig = {
   method: 'auth0' | 'keycloak'
   issuer: string
@@ -30,11 +29,13 @@ type JwtConfig = {
 }
 
 export type AuthConfig =
-  | { method: 'apikey'; keys: ApiKeyEntry[] }
+  | { method: 'apikey'; provider: ApiKeyProvider }
   | JwtConfig
 
 export interface Auth {
   method: AuthMethod
+  /** Call once at boot */
+  init(): Promise<void>
   middleware: MiddlewareHandler
   /** OAuth protected-resource metadata; only for JWT methods */
   metadata?: Record<string, unknown>
@@ -50,28 +51,11 @@ function required(name: string): string {
   return v
 }
 
-function loadApiKeys(): ApiKeyEntry[] {
-  const keys: ApiKeyEntry[] = []
-  for (const [name, value] of Object.entries(process.env)) {
-    const m = /^MCP_APIKEY_(.+)_SHA256$/.exec(name)
-    if (!m || !value?.trim()) continue
-    const hex = value.trim().toLowerCase()
-    if (!/^[0-9a-f]{64}$/.test(hex)) {
-      throw new Error(`${name} must be a 64-character hex SHA-256 digest`)
-    }
-    keys.push({ id: m[1].toLowerCase(), hash: Buffer.from(hex, 'hex') })
-  }
-  if (keys.length === 0) {
-    throw new Error('AUTH_METHOD=apikey requires at least one MCP_APIKEY_<CLIENT>_SHA256')
-  }
-  return keys
-}
-
 export function loadAuthConfig(): AuthConfig {
   const method = (env('AUTH_METHOD') ?? '').toLowerCase()
   switch (method) {
     case 'apikey':
-      return { method, keys: loadApiKeys() }
+      return { method, provider: createApiKeyProvider() }
     case 'auth0':
     case 'keycloak': {
       const p = method.toUpperCase()
@@ -93,7 +77,7 @@ export function loadAuthConfig(): AuthConfig {
 
 const bearerToken = (header?: string) => /^Bearer\s+(\S+)$/i.exec(header ?? '')?.[1]
 
-function apiKeyAuth(keys: ApiKeyEntry[]): MiddlewareHandler {
+function apiKeyAuth(provider: ApiKeyProvider): MiddlewareHandler {
   return createMiddleware(async (c, next) => {
     const token = bearerToken(c.req.header('authorization'))
     if (!token) {
@@ -101,19 +85,22 @@ function apiKeyAuth(keys: ApiKeyEntry[]): MiddlewareHandler {
     }
 
     // Keys are high-entropy random strings, so a plain SHA-256 digest is enough.
-    // Compare against every entry in constant time (no early exit).
-    const digest = createHash('sha256').update(token).digest()
-    let matched: ApiKeyEntry | undefined
-    for (const k of keys) {
-      if (timingSafeEqual(digest, k.hash)) matched = k
+    // Providers look up by digest, so the plaintext key never reaches storage.
+    const digest = createHash('sha256').update(token).digest('hex')
+    let record: ApiKeyRecord | undefined
+    try {
+      record = await provider.findByHash(digest)
+    } catch (err) {
+      console.error(`api key lookup failed (${provider.name}):`, err)
+      return c.json({ error: 'auth_unavailable' }, 503) // fail closed
     }
-    if (!matched) {
+    if (!record || (record.expiresAt && Date.parse(record.expiresAt) <= Date.now())) {
       return c.json({ error: 'invalid_token' }, 401, {
         'WWW-Authenticate': 'Bearer error="invalid_token"',
       })
     }
 
-    c.set('client', { id: matched.id, method: 'apikey' })
+    c.set('client', { id: record.clientId, method: 'apikey' })
     await next()
   })
 }
@@ -150,10 +137,15 @@ function jwtAuth(cfg: JwtConfig): MiddlewareHandler {
 
 export function createAuth(cfg: AuthConfig): Auth {
   if (cfg.method === 'apikey') {
-    return { method: 'apikey', middleware: apiKeyAuth(cfg.keys) }
+    return {
+      method: 'apikey',
+      init: () => cfg.provider.init(),
+      middleware: apiKeyAuth(cfg.provider),
+    }
   }
   return {
     method: cfg.method,
+    init: async () => {},
     middleware: jwtAuth(cfg),
     metadata: {
       resource: cfg.resource,

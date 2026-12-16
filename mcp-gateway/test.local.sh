@@ -12,9 +12,6 @@ cd "$(dirname "$0")"
 # Values are read as plain text (no shell expansion), so $, spaces and quotes inside a key are safe.
 # Blank lines and lines starting with # are ignored. Surrounding "..." or '...' are removed.
 #
-# MCP_API_KEY (required): the REAL mcpk_... key this script sends to the gateway as
-#   Authorization: Bearer ${MCP_API_KEY}
-# The gateway itself only holds its SHA-256 hash (MCP_APIKEY_..._SHA256), never the real key.
 ENV_FILE="${ENV_FILE:-test-local-api/.env.test.local.api}"
 
 if [[ ! -f "$ENV_FILE" ]]; then

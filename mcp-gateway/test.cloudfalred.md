@@ -1,3 +1,7 @@
+# IMPORTANT
+`Cloudflare tunnesl may be setup slow sometimes. Launch it and test it with dig. If dig does not return some IP(s), wait for 5-20 minutes and test again.`
+
+
 For a short while, and only for testing purposes, the mcp-gateway can be made public to be accessible directly as `custom plugin` or mcp from Claude or OpenAI.
 
 On macOS:
@@ -28,11 +32,11 @@ cloudflared tunnel --url http://localhost:4000 --protocol http2 --edge-ip-versio
 
 5. Testing cloudflared
 
-dig @1.1.1.1 <url> +short 
+dig @1.1.1.1 <hostname from url> +short 
 
 or
 
-dig @1.1.1.1 <url> 
+dig @1.1.1.1 <hostname from url> 
 
 Should return the IP(s) of the tunnel. If does not return anything, the tunnel was not set.
 
