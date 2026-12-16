@@ -1,0 +1,29 @@
+[
+  {
+    "name": "check_echo",
+    "description": "Check that the Python API server responds",
+    "messages": [
+      {
+        "role": "user",
+        "text": "Call the tool py-api-server__py_echo and tell me whether the API responded successfully."
+      }
+    ]
+  },
+  {
+    "name": "find_tool",
+    "description": "Find the right API tool for a task",
+    "arguments": {
+      "goal": {
+        "type": "string",
+        "description": "What you want to do",
+        "required": true
+      }
+    },
+    "messages": [
+      {
+        "role": "user",
+        "text": "I want to: {{goal}}\n. Pick the most suitable available tool, explain your choice, and ask me for any missing input before calling it."
+      }
+    ]
+  }
+]

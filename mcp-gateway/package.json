@@ -1,0 +1,36 @@
+{
+  "name": "mcp-gateway",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "clean": "rm -rf dist",
+    "dev": "tsx watch --env-file=.env src/index.ts",
+    "build": "node build.mjs && cp src/codemode/sandbox-worker.mjs dist/sandbox-worker.mjs && cp -R data dist/data && cp .env dist/.env && node --env-file=.env dist/index.js",
+    "start": "npm run build"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1189.0",
+    "@hono/mcp": "^0.4.0",
+    "@hono/node-server": "^2.1.11",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "acorn": "^8.19.2",
+    "dotenv": "^17.4.2",
+    "google-auth-library": "^11.4.0",
+    "hono": "^4.13.23",
+    "jose": "^6.3.0",
+    "quickjs-emscripten": "^0.32.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@anthropic-ai/sdk": "^1.21.0",
+    "@types/node": "^26.6.11",
+    "esbuild": "^0.28.2",
+    "openai": "^7.74.1",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "fsevents@2.3.3": true
+  }
+}

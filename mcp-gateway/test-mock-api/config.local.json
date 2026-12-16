@@ -1,0 +1,8 @@
+{
+  "port": 4000,
+  "pollIntervalMs": 60000,
+  "servers": [
+    { "name": "crm",     "url": "http://localhost:4001" },
+    { "name": "billing", "url": "http://localhost:4002" }
+  ]
+}

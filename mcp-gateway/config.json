@@ -1,0 +1,35 @@
+{
+  "port": "${MCP_SERVER_PORT}",
+  "pollIntervalMs": "${TOOLS_POLL_INTERVAL}",
+  "auth": {
+    "method": "${AUTH_METHOD}",
+    "resource": "${MCP_URL}",
+    "auth0": {
+      "issuer": "${AUTH0_ISSUER}",
+      "jwksUri": "${AUTH0_JWKS_URI}",
+      "audience": "${MCP_URL}"
+    },
+    "keycloak": {
+      "issuer": "${KEYCLOAK_ISSUER}",
+      "jwksUri": "${KEYCLOAK_JWKS_URI}",
+      "audience": "${MCP_URL}"
+    },
+    "apikey": {
+      "keys": [
+        { "id": "ci-bot", "name": "CI bot", "sha256": "${MCP_APIKEY_CIBOT_SHA256}" }
+      ]
+    }
+  },
+  "servers": [
+    {
+      "name": "${API_A_NAME}",
+      "url": "${API_A_BASE_URL}",
+      "headers": { "X-Api-Key": "${API_A_KEY}" }
+    },
+    {
+      "name": "${API_B_NAME}",
+      "url": "${API_B_BASE_URL}",
+      "headers": { "X-Api-Key": "${API_B_KEY}" }
+    }
+  ]
+}
