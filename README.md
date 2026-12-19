@@ -1,11 +1,14 @@
 # Intro
-This repo contains the code for production-ready backend servers. The code is for a node based Hono server and for an FastAPI Py server.
+This repo contains the code for production-ready backend servers. The code is for a node based Hono API server, an FastAPI server and a Hono based MCP server that can connect to API servers and publish their requests as tools.
 
-# Middleware
+# API Servers: Middlewares
 The backend servers contains all important middleware plugins necessary to deploy your server(s) in production
 
-# How it works
-Fork, clone or download, edit your particular data (in .env), add routes to `\routes` folder as per the examples, test and deploy.
+# API Servers: How it works
+Download, edit your particular data (in .env), add routes to `\routes` folder as per the examples, test and deploy.
 
-# Routes
-To configure a new route, simply write its code in `\routes` as shown in the examples. Then restart the server, that's all.
+# API Servers: Routes
+To configure a new route, simply write its code in `\routes` as shown in the examples. Then restart the server(s), that's all.
+
+# MCP Server
+Configure your environment and launch it. Check if your connected API servers implements `/mcp/tools` route because the MCP server will request the list. If not, create the route as per the example. The MCP server will automatically pick new routes, no need to restart it. Test the MCP with Claude or OpenAI API (test.claude.sh or test.openai.sh) or add it as custom connector in Claude.ai or ChatGPT (use cloudflared tunnel before). 
