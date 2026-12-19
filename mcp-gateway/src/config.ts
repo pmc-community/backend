@@ -8,12 +8,13 @@ const ServerSchema = z.object({
   timeoutMs: z.number().int().positive().default(10_000),
 })
 
-// Client -> gateway auth is no longer configured here. It comes from .env
-// (AUTH_METHOD and its variables) and is loaded by loadAuthConfig() in auth.ts.
-// Unknown keys are stripped by zod, so a leftover "auth" block in config.json is ignored.
+// Client -> gateway auth (issuer, jwks, ...) comes from .env via loadAuthConfig() in auth.ts.
+// Only `auth.method` is read from config.json (${AUTH_METHOD}); it gates the HTTP API-key middleware.
+// Other keys inside an "auth" block are stripped by zod.
 const ConfigSchema = z.object({
   port: z.union([z.string(), z.number()]).default(3000),
   pollIntervalMs: z.union([z.string(), z.number()]).default(60000),
+  auth: z.object({ method: z.string() }).optional(),
   servers: z
     .array(ServerSchema)
     .min(1)

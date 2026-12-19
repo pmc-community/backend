@@ -7,7 +7,7 @@ import {
   MAX_BYTES, PAGE_SIZE, invalid, mimeFromName, notFound, readLimited, toContents, tooLarge,
 } from '../../helpers/utilities'
 
-const MAX_ENTRIES = 5000
+const MAX_ENTRIES = parseInt(process.env.MAX_ENTRIES ?? '5000', 10)
 
 /** Read-only access to files under allow-listed root directories. Dotfiles are never exposed. */
 export class FileProvider implements ResourceProvider {

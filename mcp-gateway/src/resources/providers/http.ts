@@ -9,11 +9,13 @@ import { MAX_BYTES, invalid, notFound, readLimited, toContents } from '../../hel
 
 type Resource = ResourcePage['resources'][number]
 
-const TIMEOUT_MS = 15_000
-const MAX_REDIRECTS = 5
-const PAGE_SIZE = 100
-const INDEX_TTL_MS = 5 * 60_000
-const INDEX_RETRY_MS = 30_000
+const TIMEOUT_MS = parseInt(process.env.TIMEOUT_MS ?? '15000', 10)
+
+const MAX_REDIRECTS = parseInt(process.env.MAX_REDIRECTS ?? '5', 10)
+const PAGE_SIZE = parseInt(process.env.PAGE_SIZE ?? '100', 10)
+const INDEX_TTL_MS = parseInt(process.env.INDEX_TTL_MS ?? '300000', 10)
+const INDEX_RETRY_MS = parseInt(process.env.INDEX_RETRY_MS ?? '30000', 10)
+
 const DECODERS = {
   gzip: promisify(gunzip),
   deflate: promisify(inflate),

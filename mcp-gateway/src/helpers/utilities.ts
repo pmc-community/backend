@@ -680,7 +680,7 @@ import { ErrorCode, McpError } from '@modelcontextprotocol/sdk/types.js'
 import type { ResourceContents } from '../types/types'
 
 export const MAX_BYTES = Number(process.env.RESOURCE_MAX_BYTES) || 5 * 1024 * 1024
-export const PAGE_SIZE = 100
+export const PAGE_SIZE = parseInt(process.env.PAGE_SIZE ?? '100', 10)
 
 export const notFound = (uri: string) =>
   new McpError(-32002, `Resource not found: ${uri}`, { uri })

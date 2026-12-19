@@ -48,3 +48,4 @@ dist
 
 # hash apiKeys
 data/apikeys/
+data/secrets/

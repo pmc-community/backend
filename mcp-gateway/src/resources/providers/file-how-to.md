@@ -1,0 +1,3 @@
+- Copy resources files into data/resources forlder. Will be automatically published when starting the mcp server with `mcp run dev` or `mcp run start`
+- ./test.inspect.sh
+- Go to `Resources` tab and load resources, you should see the files there. 

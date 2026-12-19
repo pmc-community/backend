@@ -30,6 +30,9 @@ import { headerSizeLimiter } from './middleware/headerSizeLimiter'
 import { contentTypeLimiter } from './middleware/contentTypeLimiter'
 import { ipCustomLimiter } from './middleware/ipCustomLimiter' // blocks http requests
 import { ipSocketGuard } from './middleware/ipSocketGuard' // blocks everything from denied IPs because MCP does not usually use http requests
+
+import { httpApiKeyAuth, isApiKeyAuth } from './middleware/httpApiKeyAuth'
+import { createApiKeyProvider } from './apiKeys/index'
 // ------- end middlewares -------
 
 inspect.defaultOptions.depth = null // unlimited depth (or a number, e.g. 6)
@@ -46,7 +49,9 @@ const app = new Hono()
 
 const serverIdentity = await getServerIdentity({ name: process.env.SERVER_NAME ?? 'mcp-gateway' })
 
-// 1) cheap guards, before auth
+const httpKeyProvider = isApiKeyAuth(config.auth?.method) ? createApiKeyProvider() : undefined
+await httpKeyProvider?.init()
+
 app.use(
   '*',
   requestId(),
@@ -59,6 +64,8 @@ app.use(
 
   ipCustomLimiter,
 
+  httpApiKeyAuth({ authMethod: config.auth?.method, provider: httpKeyProvider }),
+  
   suspiciousRequestDetector({
     threshold: parseInt(process.env.SRD_THRESHOLD ?? '5', 10),
     block: process.env.SRD_BLOCK_SUSPICIOUS_REQUESTS === 'true',

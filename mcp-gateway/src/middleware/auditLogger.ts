@@ -12,6 +12,7 @@ import type {
     HeaderAnomalyOptions,
     AuditError,
     McpAuditCall,
+    McpAuditHttp,
     McpAuditInfo,
     McpAuditState,
 } from '../types/types';
@@ -102,9 +103,16 @@ export interface AuditLoggerOptions {
     /**
      * Resolves a tools/call name to the upstream route it maps to. Used as a fallback
      * when no route was reported during the request, so every tools/call that maps to
-     * an upstream API gets `http: { method, route }`.
+     * an upstream API gets `http: [{ method, route }]`.
      */
     resolveTool?: ToolRouteResolver;
+
+    /**
+     * tools/call names that run code and fan out to several upstream API calls
+     * (code mode). Routes reported under the inner tool names are attached to
+     * these calls as `http: [...]`. Default: ['execute'].
+     */
+    codeModeTools?: string[];
 }
 
 // ------------------------------------------------------------
@@ -121,6 +129,9 @@ const DEFAULT_EXPECTED_HEADERS = data.DEFAULT_EXPECTED_HEADERS;
 
 // Headers that deserve special attention
 const DEFAULT_SUSPICIOUS_HEADERS = data.DEFAULT_SUSPICIOUS_HEADERS;
+
+// Tools whose single JSON-RPC call fans out to several upstream API calls
+const DEFAULT_CODE_MODE_TOOLS = ['execute'];
 
 // ------------------------------------------------------------
 // Set structured audit error
@@ -398,6 +409,10 @@ export function setAuditMcpUpstream(c: Context, upstream: string): void {
 // ------------------------------------------------------------
 
 export interface AuditRouteInput {
+    /**
+     * Name of the tool that made the upstream call. In code mode this is the INNER tool
+     * (e.g. node-api-server__node_test_route_2_param), not the JSON-RPC tool (`execute`).
+     */
     tool: string;
     method: string;
     path: string;          // route template, e.g. /test/route/1/:param1
@@ -406,10 +421,12 @@ export interface AuditRouteInput {
     status?: number;
     requestId?: string;         // upstream X-Request-Id response header
     responseTimeStamp?: string; // upstream Date response header (raw value)
+    rpcId?: string | number;    // JSON-RPC id of the call this route belongs to (set by setAuditMcpRouteByRpc)
 }
 
 // Called by the gateway router for each real API call it makes.
-// `tool` must be the name exactly as the client sent it, it is used to match route -> call.
+// `tool` is the name of the tool that made the call. It is used to match route -> call;
+// when it matches no JSON-RPC call (code mode), the route is attached to the code-mode call.
 //
 // Pass the CURRENT request's context: use getAuditContext() inside tool
 // handlers, not a `c` captured when the MCP server/session was created.
@@ -448,6 +465,7 @@ function buildRoute(route: AuditRouteInput) {
         ...(route.responseTimeStamp
             ? { responseTimeStamp: toIsoTimestamp(route.responseTimeStamp) }
             : {}),
+        ...(route.rpcId !== undefined ? { rpcId: route.rpcId } : {}),
     };
 }
 
@@ -460,10 +478,19 @@ type BuiltRoute = ReturnType<typeof buildRoute>;
 // request's Context: pass the handler's `extra` argument (it carries
 // `sessionId` and `requestId`, the JSON-RPC id). The middleware matches it
 // to the logged call by (mcp-session-id header, rpcId) when it writes the event.
+//
+// Only reliable with STATEFUL sessions. Without a session id, (sessionId, rpcId) is not
+// unique across clients (two clients can both send id 19), so in that case the route is
+// reported on the current request's Context instead (see below).
 // ------------------------------------------------------------
 
 const pendingByRpc = new Map<string, { route: BuiltRoute; expires: number }[]>();
-const PENDING_TTL_MS = 5 * parseInt(process.env.PENDING_TTL_MS ?? '60000', 60000);
+
+const PENDING_TTL_MS = (() => {
+    const ms = parseInt(process.env.PENDING_TTL_MS ?? '60000', 10);
+    return Number.isFinite(ms) && ms > 0 ? ms : 60_000;
+})();
+
 const rpcKey = (sessionId: string | undefined, rpcId: string | number): string =>
     `${sessionId ?? ''}|${rpcId}`;
 
@@ -471,11 +498,22 @@ export function setAuditMcpRouteByRpc(
     extra: { sessionId?: string; requestId: string | number },
     route: AuditRouteInput,
 ): void {
+    const withRpc: AuditRouteInput = { ...route, rpcId: extra.requestId };
+
+    // Stateless transport: no session id, so the pending map cannot tell clients apart.
+    // The AsyncLocalStorage context is always the right request. Without it, drop the
+    // route rather than risk attaching it to another client's call.
+    if (!extra.sessionId) {
+        const c = getAuditContext();
+        if (c) setAuditMcpRoute(c, withRpc);
+        return;
+    }
+
     const key = rpcKey(extra.sessionId, extra.requestId);
     const list = pendingByRpc.get(key) ?? [];
 
     if (list.length < MAX_MCP_ROUTES) {
-        list.push({ route: buildRoute(route), expires: Date.now() + PENDING_TTL_MS });
+        list.push({ route: buildRoute(withRpc), expires: Date.now() + PENDING_TTL_MS });
     }
     pendingByRpc.set(key, list);
 
@@ -497,13 +535,29 @@ export function setAuditMcpRouteForCurrentRequest(route: AuditRouteInput): boole
     return true;
 }
 
-// Attaches route information to the parsed JSON-RPC calls as `http: { method, route, ... }`.
+function toHttpEntry(r: BuiltRoute, includeResolvedPath: boolean, callTool?: string): McpAuditHttp {
+    return {
+        // only set when it differs from the JSON-RPC tool (code mode)
+        ...(r.tool !== callTool ? { tool: r.tool } : {}),
+        method: r.method,
+        route: r.path,
+        ...(includeResolvedPath && r.url ? { url: r.url } : {}),
+        ...(includeResolvedPath && r.resolvedPath ? { resolvedPath: r.resolvedPath } : {}),
+        ...(r.status !== undefined ? { status: r.status } : {}),
+        ...(r.requestId ? { requestId: r.requestId } : {}),
+        ...(r.responseTimeStamp ? { responseTimeStamp: r.responseTimeStamp } : {}),
+    };
+}
+
+// Attaches route information to the parsed JSON-RPC calls as `http: [{ method, route, ... }]`.
 //
-// Source priority per call:
-//   1. a route reported during the request (setAuditMcpRoute*): has status / requestId /
-//      responseTimeStamp / resolvedPath / url
-//   2. the route declared for the tool (resolveTool, e.g. ToolRegistry.describe): method + route only
+// Matching order for reported routes:
+//   1. by JSON-RPC id (route carries an rpcId)
+//   2. by tool name: direct tools, one route per call, consumed in order
+//   3. fan-out: remaining routes go to the code-mode call (e.g. `execute`),
+//      or to the only tools/call in the request
 //
+// Calls that got no reported route fall back to the route declared for the tool (resolveTool).
 // Reported routes that match no call are kept as `unmatchedRoutes`
 // so they are visible in the log instead of silently disappearing.
 function mergeMcpRoutes(
@@ -511,36 +565,67 @@ function mergeMcpRoutes(
     routed: McpAuditState | undefined,
     includeResolvedPath: boolean,
     resolveTool?: ToolRouteResolver,
+    codeModeTools: ReadonlySet<string> = new Set(),
 ): McpAuditInfo | null {
-    const routes = [...(routed?.routes ?? [])];
+    let pending = [...(routed?.routes ?? [])] as BuiltRoute[];
 
-    if (!mcp && routes.length === 0 && !routed?.upstream) return null;
+    if (!mcp && pending.length === 0 && !routed?.upstream) return null;
 
-    const calls = (mcp?.calls ?? []).map((call): McpAuditCall => {
-        if (!call.tool) return call;
+    // Remember the order the routes were reported in, so `http` stays chronological
+    // no matter which matching step attached them.
+    const reportedOrder = new Map<BuiltRoute, number>(pending.map((r, i) => [r, i]));
 
-        // 1. Reported route. Consume in order, so the same tool called twice in a batch maps correctly
-        const i = routes.findIndex((r) => r.tool === call.tool);
-        if (i !== -1) {
-            const [hit] = routes.splice(i, 1);
-            if (hit) {
-                return {
-                    ...call,
-                    http: {
-                        method: hit.method,
-                        route: hit.path,
-                        ...(includeResolvedPath && hit.url ? { url: hit.url } : {}),
-                        ...(includeResolvedPath && hit.resolvedPath ? { resolvedPath: hit.resolvedPath } : {}),
-                        ...(hit.status !== undefined ? { status: hit.status } : {}),
-                        ...(hit.requestId ? { requestId: hit.requestId } : {}),
-                        ...(hit.responseTimeStamp ? { responseTimeStamp: hit.responseTimeStamp } : {}),
-                    },
-                };
-            }
+    const calls = mcp?.calls ?? [];
+    const attached = new Map<McpAuditCall, BuiltRoute[]>();
+    const attach = (call: McpAuditCall, r: BuiltRoute): void => {
+        const list = attached.get(call);
+        if (list) list.push(r);
+        else attached.set(call, [r]);
+    };
+
+    // 1. Explicit JSON-RPC id (setAuditMcpRouteByRpc)
+    pending = pending.filter((r) => {
+        if (r.rpcId === undefined) return true;
+        const call = calls.find((c) => c.rpcId !== null && String(c.rpcId) === String(r.rpcId));
+        if (!call) return true;
+        attach(call, r);
+        return false;
+    });
+
+    // 2. Same tool name: direct (non code-mode) tools. One route per call, consumed in order,
+    //    so the same tool called twice in a batch maps correctly.
+    for (const call of calls) {
+        if (!call.tool || attached.has(call)) continue;
+        const i = pending.findIndex((r) => r.tool === call.tool);
+        if (i !== -1) attach(call, pending.splice(i, 1)[0]!);
+    }
+
+    // 3. Fan-out: code-mode tools (execute) call several upstream tools under one JSON-RPC call.
+    if (pending.length) {
+        const toolCalls = calls.filter((c) => c.rpcMethod === 'tools/call');
+        const codeCalls = toolCalls.filter((c) => c.tool && codeModeTools.has(c.tool));
+        const target =
+            codeCalls.length === 1 ? codeCalls[0]
+            : toolCalls.length === 1 ? toolCalls[0]
+            : undefined;
+
+        if (target) {
+            for (const r of pending) attach(target, r);
+            pending = [];
+        }
+    }
+
+    const mergedCalls = calls.map((call): McpAuditCall => {
+        const list = attached.get(call);
+        if (list?.length) {
+            const ordered = [...list].sort(
+                (a, b) => (reportedOrder.get(a) ?? 0) - (reportedOrder.get(b) ?? 0),
+            );
+            return { ...call, http: ordered.map((r) => toHttpEntry(r, includeResolvedPath, call.tool)) };
         }
 
-        // 2. Fallback: route declared for this tool (template only, so no url / resolvedPath)
-        if (call.rpcMethod === 'tools/call' && resolveTool) {
+        // Fallback: route declared for this tool (template only, no url / resolvedPath)
+        if (call.tool && call.rpcMethod === 'tools/call' && resolveTool) {
             let declared: ReturnType<ToolRouteResolver>;
             try {
                 declared = resolveTool(call.tool);
@@ -550,10 +635,12 @@ function mergeMcpRoutes(
             if (declared) {
                 return {
                     ...call,
-                    http: {
-                        method: sanitizeHeaderValue(declared.method).toUpperCase().slice(0, 10),
-                        route: sanitizeHeaderValue(declared.path).slice(0, 500),
-                    },
+                    http: [
+                        {
+                            method: sanitizeHeaderValue(declared.method).toUpperCase().slice(0, 10),
+                            route: sanitizeHeaderValue(declared.path).slice(0, 500),
+                        },
+                    ],
                 };
             }
         }
@@ -562,14 +649,15 @@ function mergeMcpRoutes(
     });
 
     return {
-        calls,
+        calls: mergedCalls,
         ...(routed?.upstream ? { upstream: routed.upstream } : {}),
-        ...(routes.length
+        ...(pending.length
             ? {
-                  unmatchedRoutes: routes.map((r) => ({
+                  unmatchedRoutes: pending.map((r) => ({
                       tool: r.tool,
                       method: r.method,
                       path: r.path,
+                      ...(r.rpcId !== undefined ? { rpcId: r.rpcId } : {}),
                       ...(includeResolvedPath && r.url ? { url: r.url } : {}),
                       ...(includeResolvedPath && r.resolvedPath ? { resolvedPath: r.resolvedPath } : {}),
                       ...(r.status !== undefined ? { status: r.status } : {}),
@@ -600,6 +688,7 @@ export function auditLogger(
     const logMcpArguments = options.logMcpArguments ?? false;
     const maxMcpBodyBytes = options.maxMcpBodyBytes ?? 1024 * 1024;
     const resolveTool = options.resolveTool;
+    const codeModeTools = new Set(options.codeModeTools ?? DEFAULT_CODE_MODE_TOOLS);
 
     const logHeaders = new Set(
         (options.logHeaders ?? DEFAULT_LOG_HEADERS).map((h) => h.toLowerCase()),
@@ -698,8 +787,9 @@ export function auditLogger(
             // Actual audit error
             const error = getAuditError(c, caughtError, status, includeStack);
 
-            // Pull in routes reported via setAuditMcpRouteByRpc() for this request's JSON-RPC calls.
-            // The rpcId match is authoritative, so the route is attached to that call's tool name.
+            // Pull in routes reported via setAuditMcpRouteByRpc() (stateful sessions) for this
+            // request's JSON-RPC calls. Each route keeps its own tool name and rpcId;
+            // mergeMcpRoutes() matches it to the call by rpcId.
             if (captureMcp) {
                 const sessionId = c.req.header('mcp-session-id');
                 const state = getOrCreateMcpState(c);
@@ -714,7 +804,7 @@ export function auditLogger(
 
                     for (const entry of pending) {
                         if (state.routes!.length >= MAX_MCP_ROUTES) break;
-                        state.routes!.push({ ...entry.route, tool: call.tool ?? entry.route.tool });
+                        state.routes!.push(entry.route);
                     }
                 }
             }
@@ -723,7 +813,7 @@ export function auditLogger(
             // Read NOW (at emit time), not before next().
             const routed = c.get('auditMcp') as McpAuditState | undefined;
             const mcpInfo = captureMcp
-                ? mergeMcpRoutes(parsedMcp, routed, logMcpArguments, resolveTool)
+                ? mergeMcpRoutes(parsedMcp, routed, logMcpArguments, resolveTool, codeModeTools)
                 : null;
 
             // Build event

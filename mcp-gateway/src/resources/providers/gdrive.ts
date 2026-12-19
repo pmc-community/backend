@@ -5,10 +5,10 @@ import {
   MAX_BYTES, PAGE_SIZE, invalid, notFound, readLimited, toContents, tooLarge,
 } from '../../helpers/utilities'
 
-const API = 'https://www.googleapis.com/drive/v3/files'
-const SCOPE = 'https://www.googleapis.com/auth/drive.readonly'
-const FOLDER = 'application/vnd.google-apps.folder'
-const SHORTCUT = 'application/vnd.google-apps.shortcut'
+const API = process.env.GDRIVE_API ?? ''
+const SCOPE = process.env.GDRIVE_SCOPE ?? ''
+const FOLDER = process.env.GDRIVE_FOLDER ?? ''
+const SHORTCUT = process.env.GDRIVE_SHORTCUT ?? ''
 
 /** Google-native files have no bytes of their own, so they are exported. */
 const EXPORTS: Record<string, string> = {

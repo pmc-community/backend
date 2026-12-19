@@ -96,14 +96,18 @@ export interface McpAuditRoute {
 
 // Shape that is written to the log, per JSON-RPC call
 export interface McpAuditHttp {
-    method: string;          // HTTP method used by the MCP server against the upstream API
-    route: string;           // route template, e.g. /test/route/1/:param1
-    url?: string;            // full upstream request URL (credentials stripped, sensitive query values redacted); only when logMcpArguments is on
-    resolvedPath?: string;   // actual path incl. params/query; only when logMcpArguments is on
-    status?: number;         // upstream response status, if reported
-    requestId?: string;      // upstream X-Request-Id, if returned
-    responseTimeStamp?: string; // upstream Date header (ISO 8601, second precision), if returned
+    tool?: string;
+    method: string;
+    route: string;
+    url?: string;
+    resolvedPath?: string;
+    status?: number;
+    requestId?: string;
+    responseTimeStamp?: string;
 }
+
+// McpAuditCall:  http?: McpAuditHttp[];   (was a single object)
+// Route entries in McpAuditState.routes and McpAuditInfo.unmatchedRoutes:  rpcId?: string | number;
 
 export interface McpAuditCall {
     rpcMethod: string;
@@ -113,7 +117,7 @@ export interface McpAuditCall {
     resource?: string;
     argumentKeys?: string[];
     arguments?: unknown;
-    http?: McpAuditHttp;
+    http?: McpAuditHttp[];   // was: http?: McpAuditHttp
 }
 
 export interface McpAuditInfo {
