@@ -1,7 +1,15 @@
 # IMPORTANT
 `Cloudflare tunnesl may be setup slow sometimes. Launch it and test it with dig. If dig does not return some IP(s), wait for 5-20 minutes and test again.`
 
+======================================================================================================================================
+This test works only with ApiKey as authentication method. 
+The reason is that the server url is dynamically generated and cannot be set in OAuth settings, thus audience parameter cannot be set
+`See ./config.json`
 
+Set AUTH_METHOD=apikey in .env before running this test.
+======================================================================================================================================
+
+# How to test
 For a short while, and only for testing purposes, the mcp-gateway can be made public to be accessible directly as `custom plugin` or mcp from Claude or OpenAI.
 
 On macOS:

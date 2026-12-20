@@ -8,38 +8,54 @@ const ServerSchema = z.object({
   timeoutMs: z.number().int().positive().default(10_000),
 })
 
-// Client -> gateway auth (issuer, jwks, ...) comes from .env via loadAuthConfig() in auth.ts.
-// Only `auth.method` is read from config.json (${AUTH_METHOD}); it gates the HTTP API-key middleware.
-// Other keys inside an "auth" block are stripped by zod.
-const ConfigSchema = z.object({
+// Per-provider settings. looseObject keeps any extra keys instead of stripping them.
+const ProviderSchema = z.looseObject({
+  issuer: z.string().optional(),
+  jwksUri: z.string().optional(),
+  audience: z.string().optional(),
+  domain: z.string().optional(),
+})
+
+// The whole "auth" block from config.json is returned: method, resource, auth0, keycloak,
+// plus any other keys you add later (looseObject does not strip unknown keys).
+const AuthSchema = z.looseObject({
+  method: z.string(),
+  resource: z.string().optional(),
+  auth0: ProviderSchema.optional(),
+  keycloak: ProviderSchema.optional(),
+})
+
+const ConfigSchema = z.looseObject({
   port: z.union([z.string(), z.number()]).default(3000),
   pollIntervalMs: z.union([z.string(), z.number()]).default(60000),
-  auth: z.object({ method: z.string() }).optional(),
+  auth: AuthSchema.optional(),
   servers: z
     .array(ServerSchema)
     .min(1)
     .superRefine((list, ctx) => {
-    const seen = new Set<string>()
-    const dups = new Set<string>()
-    for (const s of list) (seen.has(s.name) ? dups : seen).add(s.name)
-    if (dups.size) {
-      ctx.addIssue({
-        code: 'custom',
-        message: `duplicate server names: ${[...dups].join(', ')} (they namespace the tools)`,
-      })
-    }
-  }),
+      const seen = new Set<string>()
+      const dups = new Set<string>()
+      for (const s of list) (seen.has(s.name) ? dups : seen).add(s.name)
+      if (dups.size) {
+        ctx.addIssue({
+          code: 'custom',
+          message: `duplicate server names: ${[...dups].join(', ')} (they namespace the tools)`,
+        })
+      }
+    }),
 })
 
 export type Config = z.infer<typeof ConfigSchema>
 export type ServerConfig = z.infer<typeof ServerSchema>
+export type AuthConfig = z.infer<typeof AuthSchema>
 
 /** Replaces ${ENV_VAR} placeholders so secrets stay out of the file. */
 function expandEnv(raw: string): string {
   return raw.replace(/\$\{(\w+)\}/g, (_, name) => {
     const v = process.env[name]
     if (v === undefined) throw new Error(`Environment variable ${name} is not set`)
-    return v.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
+    // JSON-escape the value and drop the surrounding quotes added by JSON.stringify.
+    return JSON.stringify(v).slice(1, -1)
   })
 }
 

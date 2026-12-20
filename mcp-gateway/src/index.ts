@@ -35,15 +35,16 @@ import { ipSocketGuard } from './middleware/ipSocketGuard' // blocks everything 
 import { httpApiKeyAuth, isApiKeyAuth } from './middleware/httpApiKeyAuth'
 import { createApiKeyProvider } from './apiKeys/index'
 
-import { httpOAuthAuth } from './middleware/httpOAuthAuth0'
+import { httpOAuthAuth } from './middleware/httpOAuthAuth'
 // ------- end middlewares -------
 
 inspect.defaultOptions.depth = null // unlimited depth (or a number, e.g. 6)
 inspect.defaultOptions.breakLength = 120 // optional: fewer line breaks
 
 const config = loadConfig()
+//console.log(config)
 const auth = createAuth(loadAuthConfig()) // throws at boot if AUTH_METHOD / its vars are wrong
-console.log(`client auth: ${auth.method}`)
+//console.log(`client auth: ${auth.method}`)
 
 const registry = new ToolRegistry(config.servers, Number(config.pollIntervalMs))
 await registry.start()
@@ -54,9 +55,6 @@ const serverIdentity = await getServerIdentity({ name: process.env.SERVER_NAME ?
 
 const httpKeyProvider = isApiKeyAuth(config.auth?.method) ? createApiKeyProvider() : undefined
 await httpKeyProvider?.init()
-
-const auth0 = (config.auth as { auth0?: { issuer?: string; jwksUri?: string; audience?: string } } | undefined)?.auth0
-
 
 app.use(
   '*',
@@ -80,9 +78,9 @@ app.use(
 
   httpOAuthAuth({
     authMethod: config.auth?.method,
-    issuer: process.env.AUTH0_ISSUER,
-    jwksUri: process.env.AUTH0_JWKS_URI,
-    audience: process.env.MCP_URL, // same value config.json uses for auth0.audience
+    issuer: config.auth?.auth0?.issuer,
+    jwksUri: config.auth?.auth0?.jwksUri,
+    audience: config.auth?.auth0?.audience,
   }),
   
   suspiciousRequestDetector({
