@@ -5,6 +5,24 @@
 set -u
 cd "$(dirname "$0")"
 
+# ---- this client only works when the gateway uses API key auth ----
+# AUTH_METHOD comes from the shell, or else from the gateway's env file.
+GATEWAY_ENV_FILE="${GATEWAY_ENV_FILE:-.env}"
+auth_method="${AUTH_METHOD:-}"
+if [[ -z "$auth_method" && -f "$GATEWAY_ENV_FILE" ]]; then
+  auth_method="$(grep -E '^[[:space:]]*(export[[:space:]]+)?AUTH_METHOD[[:space:]]*=' "$GATEWAY_ENV_FILE" \
+    | tail -n1 | cut -d= -f2- | tr -d '\r' | sed -E "s/^[[:space:]]*//; s/[[:space:]]*$//; s/^\"(.*)\"$/\1/; s/^'(.*)'$/\1/")"
+fi
+
+if [[ "$(printf '%s' "$auth_method" | tr '[:upper:]' '[:lower:]')" != "apikey" ]]; then
+  echo ""
+  echo "========================================================================================================="
+  echo "This script works only with AUTH_METHOD=apikey (found: '${auth_method:-not set}')."
+  echo "Set AUTH_METHOD=apikey for the gateway (shell or $GATEWAY_ENV_FILE) and run it again."
+  echo "========================================================================================================="
+  exit 1
+fi
+
 # ---- ANTHROPIC_API_KEY: loaded from test-llm/.env.llm.api.keys (lines of the form VAR_NAME=VAR_VALUE) ----
 # The path is relative to the project root, where this script lives.
 # Values are read as plain text (no shell expansion). Blank lines and lines starting with # are ignored.

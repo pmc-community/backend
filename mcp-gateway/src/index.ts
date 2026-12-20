@@ -2,6 +2,7 @@ import { serve } from '@hono/node-server'
 import { StreamableHTTPTransport } from '@hono/mcp'
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
+import type { Context } from 'hono'
 import { inspect } from 'node:util'
 
 import { createAuth, loadAuthConfig } from './auth'
@@ -33,6 +34,8 @@ import { ipSocketGuard } from './middleware/ipSocketGuard' // blocks everything 
 
 import { httpApiKeyAuth, isApiKeyAuth } from './middleware/httpApiKeyAuth'
 import { createApiKeyProvider } from './apiKeys/index'
+
+import { httpOAuthAuth } from './middleware/httpOAuthAuth0'
 // ------- end middlewares -------
 
 inspect.defaultOptions.depth = null // unlimited depth (or a number, e.g. 6)
@@ -52,6 +55,9 @@ const serverIdentity = await getServerIdentity({ name: process.env.SERVER_NAME ?
 const httpKeyProvider = isApiKeyAuth(config.auth?.method) ? createApiKeyProvider() : undefined
 await httpKeyProvider?.init()
 
+const auth0 = (config.auth as { auth0?: { issuer?: string; jwksUri?: string; audience?: string } } | undefined)?.auth0
+
+
 app.use(
   '*',
   requestId(),
@@ -64,7 +70,20 @@ app.use(
 
   ipCustomLimiter,
 
+  cors({
+    origin: '*',
+    allowHeaders: ['content-type', 'authorization', 'mcp-session-id', 'mcp-protocol-version'],
+    exposeHeaders: ['mcp-session-id', 'www-authenticate'],
+  }),
+
   httpApiKeyAuth({ authMethod: config.auth?.method, provider: httpKeyProvider }),
+
+  httpOAuthAuth({
+    authMethod: config.auth?.method,
+    issuer: process.env.AUTH0_ISSUER,
+    jwksUri: process.env.AUTH0_JWKS_URI,
+    audience: process.env.MCP_URL, // same value config.json uses for auth0.audience
+  }),
   
   suspiciousRequestDetector({
     threshold: parseInt(process.env.SRD_THRESHOLD ?? '5', 10),
@@ -123,7 +142,9 @@ app.get('/health', (c) => c.json({ ok: true, tools: registry.list().length }))
 // (Claude, ChatGPT...) discover which authorization server to use.
 const metadata = auth.metadata
 if (metadata) {
-  app.get('/.well-known/oauth-protected-resource', (c) => c.json(metadata))
+  const protectedResource = (c: Context) => c.json(metadata)
+  app.get('/.well-known/oauth-protected-resource', protectedResource)
+  app.get('/.well-known/oauth-protected-resource/mcp', protectedResource)
 }
 
 // MCP Streamable HTTP endpoint (stateless: fresh server + transport per request)
