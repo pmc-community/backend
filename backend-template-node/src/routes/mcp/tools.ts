@@ -14,6 +14,7 @@ import { resolve } from 'node:path';
 const route: RouteDefinition = {
   routeType: 'protected',
   method: 'get',
+  
   middlewares: [
     perKeyRateLimiter(10),
     requireScope('mcp:read:tools'),

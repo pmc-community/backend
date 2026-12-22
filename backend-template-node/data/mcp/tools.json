@@ -1,32 +1,32 @@
 {
   "tools": [
     {
-      "name": "echo",
-      "description": "Just tells if backend-template API server is alive or not. Should return status:ok and the clientId",
+      "name": "node_echo",
+      "description": "(Node) Just tells if backend-template API server is alive or not. Should return status:ok and the clientId",
       "endpoint": {
         "method": "GET",
         "path": "/echo"
       }
     },
     {
-      "name": "status",
-      "description": "Returns the status of the backend-template API server. Should return test_status:ok",
+      "name": "node_status",
+      "description": "(Node) Returns the status of the backend-template API server. Should return test_status:ok",
       "endpoint": {
         "method": "GET",
         "path": "/status"
       }
     },
     {
-      "name": "whoami",
-      "description": "Returns the client information. Should return at least the API server name, the clientId, the scopes of the client, the IP of the client, the user agent, geolocation information",
+      "name": "node_whoami",
+      "description": "(Node) Returns the client information. Should return at least the API server name, the clientId, the scopes of the client, the IP of the client, the user agent, geolocation information",
       "endpoint": {
         "method": "GET",
         "path": "/whoami"
       }
     },
     {
-      "name": "test_route_1_param",
-      "description": "Testing a route with one parameter passed in url",
+      "name": "node_test_route_1_param",
+      "description": "(Node) Testing a route with one parameter passed in url",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -36,6 +36,22 @@
           }
         },
         "required": ["param1"]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["ok"],
+            "description": "Should return ok"
+          },
+          "param": {
+            "type": "string",
+            "description": "The value of parameter"
+          }
+        },
+        "required": ["status", "param"]
+
       },
       "endpoint": {
         "method": "POST",
@@ -48,8 +64,8 @@
       }
     },
     {
-      "name": "test_route_2_param",
-      "description": "Testing a route with two parameters passed in url",
+      "name": "node_test_route_2_param",
+      "description": "(Node) Testing a route with two parameters passed in url",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -64,6 +80,25 @@
         },
         "required": ["param_a", "param_b"]
       },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["ok"],
+            "description": "Should return ok"
+          },
+          "pa": {
+            "type": "string",
+            "description": "The value of parameter 1"
+          },
+          "pb": {
+            "type": "string",
+            "description": "The value of parameter 2"
+          }
+        },
+        "required": ["status", "pa", "pb"]
+      },
       "endpoint": {
         "method": "POST",
         "path": "/test/proute/{param_a}/{param_b}",
@@ -76,8 +111,8 @@
       }
     },
     {
-      "name": "create_user",
-      "description": "Create a new user. Requires API key and request signature authentication.",
+      "name": "node_create_user",
+      "description": "(Node) Create a new user. Requires API key and request signature authentication.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -134,6 +169,20 @@
           }
         }
       }
+    },
+    {
+      "name": "node_render_page",
+      "description": "(Node) It renders a page using Hono JSX",
+      "endpoint": {
+        "method": "GET",
+        "path": "/test/page",
+        "request": {
+          "headers": {
+            "X-API-Key": "api_key"
+          }
+        }
+      }
     }
+
   ]
 }

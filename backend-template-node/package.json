@@ -10,7 +10,7 @@
     "prebuild": "npm run build:lists && tsx scripts/generate-routes.ts",
     "dev": "npm run clean  && npm run prebuild && tsx watch --env-file=.env server.ts",
     "start": "npm run build && node --env-file=.env -e \"const fs=require('node:fs'); \" && cd dist && node --env-file=.env server.js",
-    "build": "npm run clean && tsx build.ts && cp -R data dist/data && find . -maxdepth 1 -type f \\( -iname '*.pem' -o -iname 'keystore.json' -o -iname '.env' \\) -exec cp {} dist/ \\;"
+    "build": "npm run clean && tsx build.ts && cp -R data dist/data && find . -maxdepth 1 -type f \\( -iname '*.pem' -o -iname 'keystore.json' -o -iname 'clientstore.json' -o -iname '.env' \\) -exec cp {} dist/ \\;"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.1",

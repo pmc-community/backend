@@ -1,8 +1,17 @@
+postman/environments/*.environment.*
+!postman/environments/*.example.environment.*
+!postman/environments/*.environment.example.*
+.postman/
+postman/
+
 .DS_Store
 
 # Certs
 *.pem
+
+# Stores when working with fs provider
 keystore*.json
+clientstore*.json
 
 # Logs
 logs

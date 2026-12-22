@@ -71,6 +71,16 @@ This repo contains the code for a hono based API server with the most usual addt
     npm run dev (local)
     npm run start (prod or simprod)
 
+# Generate a new client
+    To be used for signed requests !!!
+
+    npx tsx scripts/generate-client.ts <client-id> test
+
+    or
+
+    npx tsx scripts/generate-client.ts <client-id> 
+
+
 # 10. to generate a new api key:
 
     npx tsx scripts/generate-key.ts

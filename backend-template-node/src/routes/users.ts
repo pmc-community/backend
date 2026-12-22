@@ -12,6 +12,7 @@ import { jsonOnlyLimiter } from '../middleware/jsonOnlyLimiter';
 import { timeoutLimiter } from '../middleware/timeoutLimiter';
 import { perKeyRateLimiter } from '../middleware/perKeyLimiter';
 import { signedRequestProtection } from '../middleware/signedRequestProtection';
+import { getSigningSecret } from '../clientstore';
 //------ END MIDDLEWARES -----
 
 import { getClientIP } from '../helpers/utilities';
@@ -42,27 +43,9 @@ const route: RouteDefinition = {
     // here it must be a function getting the secret from the secrets storage
     // same clientId and secret are configured in POSTMAN pre-request scripts
     // see scripts/postman-pre-request.js
-    signedRequestProtection({
-        getSigningSecret: async (
-            c,
-            clientId,
-        ) => {
-            console.log(
-                'Signing secret requested for client:',
-                clientId,
-            );
-
-            if (
-                clientId === 'testClient'
-            ) {
-                return 'test-secret-123';
-            }
-
-            return undefined;
-        },
-    }),
     
-
+    signedRequestProtection({ getSigningSecret }),
+    
     perKeyRateLimiter(10),
 
     requireScope('write:users'),

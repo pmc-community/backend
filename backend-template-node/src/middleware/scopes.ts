@@ -15,7 +15,7 @@ export const requireScope = (...scopes: string[]): MiddlewareHandler<{ Variables
             setAuditError(c, {
                 name: 'Error',
                 message: `Insufficient_scope (required: ${scopes.join(', ')} / provided: ${client.scopes.join(', ')})`,
-                code: 'SCOPE_NOT_ENOUFH',
+                code: 'SCOPE_NOT_ENOUGH',
                 status: 403,
             });
 
