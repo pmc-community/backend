@@ -20,7 +20,7 @@ def require_scope(*scopes: str) -> Middleware:
                 {
                     "name": "Error",
                     "message": f"Insufficient_scope (required: {', '.join(scopes)} / provided: {', '.join(client['scopes'])})",
-                    "code": "SCOPE_NOT_ENOUFH",
+                    "code": "SCOPE_NOT_ENOUGH",
                     "status": 403,
                 },
             )

@@ -10,25 +10,12 @@ from app.middleware.signed_request_protection import signed_request_protection
 from app.middleware.size_limiter import size_limiter
 from app.middleware.timeout_limiter import timeout_limiter
 from app.middleware.validator import z_validator
+from app.clientstore import get_signing_secret
 # ------ END MIDDLEWARES -----
 
 from app.helpers.err_handler import ip_restriction_error, z_validator_error
 from app.helpers.js import env_int
 from app.helpers.utilities import get_client_ip
-
-
-async def get_signing_secret(c, client_id):
-    # testing signed request feature
-    # is hardcoded for testClient, having a hardcoded client secret
-    # here it must be a function getting the secret from the secrets storage
-    # same clientId and secret are configured in POSTMAN pre-request scripts
-    # see scripts/postman-pre-request.js
-    print("Signing secret requested for client:", client_id)
-
-    if client_id == "testClient":
-        return "test-secret-123"
-
-    return None
 
 
 async def processor(route, c):

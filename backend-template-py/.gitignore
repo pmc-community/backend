@@ -8,7 +8,10 @@ __pycache__/
 
 # Certs
 *.pem
+
+# Stores when working with fs provider
 keystore*.json
+clientstore*.json
 
 # Logs
 logs

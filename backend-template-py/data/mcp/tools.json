@@ -1,32 +1,32 @@
 {
   "tools": [
     {
-      "name": "echo",
-      "description": "Just tells if backend-template API server is alive or not. Should return status:ok and the clientId",
+      "name": "py_echo",
+      "description": "(PY) Just tells if backend-template API server is alive or not. Should return status:ok and the clientId",
       "endpoint": {
         "method": "GET",
         "path": "/echo"
       }
     },
     {
-      "name": "status",
-      "description": "Returns the status of the backend-template API server. Should return test_status:ok",
+      "name": "py_status",
+      "description": "(PY) Returns the status of the backend-template API server. Should return test_status:ok",
       "endpoint": {
         "method": "GET",
         "path": "/status"
       }
     },
     {
-      "name": "whoami",
-      "description": "Returns the client information. Should return at least the API server name, the clientId, the scopes of the client, the IP of the client, the user agent, geolocation information",
+      "name": "py_whoami",
+      "description": "(PY) Returns the client information. Should return at least the API server name, the clientId, the scopes of the client, the IP of the client, the user agent, geolocation information",
       "endpoint": {
         "method": "GET",
         "path": "/whoami"
       }
     },
     {
-      "name": "test_route_1_param",
-      "description": "Testing a route with one parameter passed in url",
+      "name": "py_test_route_1_param",
+      "description": "(PY) Testing a route with one parameter passed in url",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -48,8 +48,8 @@
       }
     },
     {
-      "name": "test_route_2_param",
-      "description": "Testing a route with two parameters passed in url",
+      "name": "py_test_route_2_param",
+      "description": "(PY) Testing a route with two parameters passed in url",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -76,8 +76,8 @@
       }
     },
     {
-      "name": "create_user",
-      "description": "Create a new user. Requires API key and request signature authentication.",
+      "name": "py_create_user",
+      "description": "(PY) Create a new user. Requires API key and request signature authentication.",
       "inputSchema": {
         "type": "object",
         "properties": {
