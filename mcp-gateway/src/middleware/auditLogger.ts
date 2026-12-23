@@ -81,6 +81,7 @@ export type ToolRouteResolver = (
 
 export interface AuditLoggerOptions {
     serverIdentity?: ServerIdentity;
+    authMethod?: string;
     logSuccess?: boolean;
     logFailures?: boolean;
     slowRequestMs?: number;
@@ -834,6 +835,7 @@ export function auditLogger(
                 path: c.req.path,
                 status,
                 durationMs,
+                authMethod: options.authMethod ?? null,
                 clientId,
                 ip,
                 userAgent: c.req.header('user-agent') ?? null,

@@ -3,6 +3,7 @@
   "pollIntervalMs": "${TOOLS_POLL_INTERVAL}",
   "auth": {
     "method": "${AUTH_METHOD}",
+    "skipPaths": "${AUTH_SKIP_PATHS}",
     "resource": "${MCP_URL}",
     "auth0": {
       "issuer": "${AUTH0_ISSUER}",
@@ -14,6 +15,13 @@
       "issuer": "${KEYCLOAK_ISSUER}",
       "jwksUri": "${KEYCLOAK_JWKS_URI}",
       "audience": "${MCP_URL}"
+    },
+    "google": {
+      "issuer": "${GOOGLE_ISSUER}",
+      "jwksUri": "${GOOGLE_JWKS_URI}",
+      "clientId": "${GOOGLE_CLIENT_ID}",
+      "allowedDomains": "${GOOGLE_ALLOWED_DOMAINS}",
+      "allowedEmails": "${GOOGLE_ALLOWED_EMAILS}"
     }
   },
   "servers": [

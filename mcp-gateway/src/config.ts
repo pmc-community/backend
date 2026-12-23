@@ -14,15 +14,20 @@ const ProviderSchema = z.looseObject({
   jwksUri: z.string().optional(),
   audience: z.string().optional(),
   domain: z.string().optional(),
+  clientId: z.string().optional(),
+  allowedDomains: z.string().optional(),
+  allowedEmails: z.string().optional(),
 })
 
 // The whole "auth" block from config.json is returned: method, resource, auth0, keycloak,
 // plus any other keys you add later (looseObject does not strip unknown keys).
 const AuthSchema = z.looseObject({
   method: z.string(),
+  skipPaths: z.string().optional(),
   resource: z.string().optional(),
   auth0: ProviderSchema.optional(),
   keycloak: ProviderSchema.optional(),
+  google: ProviderSchema.optional(),
 })
 
 const ConfigSchema = z.looseObject({

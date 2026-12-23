@@ -36,6 +36,9 @@ import { httpApiKeyAuth, isApiKeyAuth } from './middleware/httpApiKeyAuth'
 import { createApiKeyProvider } from './apiKeys/index'
 
 import { httpOAuthAuth } from './middleware/httpOAuthAuth'
+import { httpOAuthAuth as httpOAuthKeycloak } from './middleware/httpOauthKeycloak'
+
+import { httpOAuthAuth as googleHttpAuth } from './middleware/httpOAuthGoogle'
 // ------- end middlewares -------
 
 inspect.defaultOptions.depth = null // unlimited depth (or a number, e.g. 6)
@@ -62,6 +65,7 @@ app.use(
   //logger(),
   auditLogger({
     serverIdentity,
+    authMethod: config.auth?.method,
     logMcpArguments: true,
     resolveTool: (name) => registry.describe(name),
   }),
@@ -81,6 +85,23 @@ app.use(
     issuer: config.auth?.auth0?.issuer,
     jwksUri: config.auth?.auth0?.jwksUri,
     audience: config.auth?.auth0?.audience,
+  }),
+
+  httpOAuthKeycloak({
+    authMethod: config.auth?.method,
+    issuer: config.auth?.keycloak?.issuer,
+    jwksUri: config.auth?.keycloak?.jwksUri,
+    audience: config.auth?.keycloak?.audience,
+  }),
+
+  googleHttpAuth({
+    authMethod: config.auth?.method,
+    skipPaths: config.auth?.skipPaths,
+    issuer: config.auth?.google?.issuer,
+    jwksUri: config.auth?.google?.jwksUri,
+    clientId: config.auth?.google?.clientId,
+    allowedDomains: config.auth?.google?.allowedDomains,
+    allowedEmails: config.auth?.google?.allowedEmails,
   }),
   
   suspiciousRequestDetector({

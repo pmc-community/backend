@@ -133,7 +133,7 @@ export function httpOAuthAuth(opts: HttpOAuthAuthOptions): MiddlewareHandler {
       const expired = err instanceof errors.JWTExpired
       setAuditError(c, {
         name: 'Error',
-        message: expired ? 'Expired token (OAuth)' : 'Invalid token (OAuth)',
+        message: expired ? 'Expired token (OAuth)' : 'Invalid token Auth0 (OAuth)',
         code: expired ? 'EXPIRED_TOKEN' : 'INVALID_TOKEN',
         status: 401,
       })
@@ -169,7 +169,7 @@ export function httpOAuthAuth(opts: HttpOAuthAuthOptions): MiddlewareHandler {
     if (!id) {
       setAuditError(c, {
         name: 'Error',
-        message: 'Invalid token (OAuth): no client identifier',
+        message: 'Invalid token Auth0 (OAuth): no client identifier',
         code: 'INVALID_TOKEN',
         status: 401,
       })

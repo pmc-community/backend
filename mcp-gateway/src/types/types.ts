@@ -69,6 +69,7 @@ export interface AuditLogEvent {
     status: number;
     durationMs: number;
     clientId: string | null;
+    authMethod: string | null,
     ip: string | null;
     userAgent: string | null;
     headers: Record<string, string>;
@@ -155,4 +156,19 @@ export interface ResourceProvider {
   readonly templates: ResourceTemplate[]
   list(cursor?: string): Promise<ResourcePage>
   read(uri: string): Promise<ResourceContents>
+}
+
+interface GoogleAuthConfig {
+  issuer?: string
+  jwksUri?: string
+  clientId?: string
+  allowedDomains?: string
+  allowedEmails?: string
+}
+
+interface AuthConfig {
+  method?: string
+  skipPaths?: string
+  google?: GoogleAuthConfig
+  // keep your existing fields: resource, auth0, keycloak, ...
 }
